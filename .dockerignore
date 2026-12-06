@@ -1,18 +1,13 @@
-.git
-.gitignore
-.github
-.golangci.yml
-.env
-.env.*
-AGENTS.md
-README.md
-hk.pkl
-mise.toml
-mise.local.toml
-bin/
-coverage.out
-*.prof
-*.test
-.DS_Store
-.idea/
-.vscode/
+# Ignore everything by default (allowlist approach)
+*
+
+# Allow only files required to build the Go binary
+!go.mod
+!go.sum
+!cmd
+!cmd/**
+!internal
+!internal/**
+
+# Exclude test files so test edits do not invalidate build cache
+**/*_test.go
