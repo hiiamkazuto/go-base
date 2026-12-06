@@ -9,6 +9,7 @@ golangci-lint = "2.15.0"
 actionlint = "1.7.12"
 gitleaks = "8.30.1"
 "go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
+"github:vladopajic/go-test-coverage" = "2.23.1"
 
 [tasks.setup]
 description = "Install tools and git hooks"
@@ -34,20 +35,10 @@ description = "Run unit tests with race detector and shuffle"
 run = "go test -race -shuffle=on -count=1 ./..."
 
 [tasks.test-cover]
-description = "Run tests with coverage thresholds (domain >= 100%, internal >= 75%)"
+description = "Run tests and check coverage thresholds"
 run = """
-set -eu
-go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./internal/...
-total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
-echo "internal coverage: ${total}% (min: 75%)"
-awk -v cov="$total" -v min="75" 'BEGIN { exit (cov + 0 < min + 0) ? 1 : 0 }'
-
-go test -race -shuffle=on -count=1 -coverprofile=coverage-domain.out ./internal/domain/...
-domain=$(go tool cover -func=coverage-domain.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
-echo "domain coverage: ${domain}% (min: 100%)"
-awk -v cov="$domain" -v min="100" 'BEGIN { exit (cov + 0 < min + 0) ? 1 : 0 }'
-
-go test -race -shuffle=on -count=1 ./cmd/...
+go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./...
+go-test-coverage --config=.testcoverage.yml
 """
 
 [tasks.vuln]

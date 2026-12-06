@@ -1,0 +1,12 @@
+profile: coverage.out
+
+threshold:
+  total: 75
+
+override:
+  - path: ^internal/domain
+    threshold: 100
+
+exclude:
+  paths:
+    - ^cmd/
