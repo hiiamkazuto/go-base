@@ -46,7 +46,7 @@ func (r *fakeBookmarkRepo) List(_ context.Context) ([]domain.Bookmark, error) {
 	return result, nil
 }
 
-func newTestRoutes(t *testing.T) http.Handler {
+func newTestBookmarkMux(t *testing.T) http.Handler {
 	t.Helper()
 
 	fixedNow := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
@@ -55,29 +55,18 @@ func newTestRoutes(t *testing.T) http.Handler {
 		func() string { return "bm-1" },
 		func() time.Time { return fixedNow },
 	)
-	return httpadapter.NewRouter(httpadapter.NewBookmarkHandler(uc))
+	mux := http.NewServeMux()
+	httpadapter.NewBookmarkHandler(uc).Register(mux)
+	return mux
 }
 
 func TestBookmarkHandler(t *testing.T) {
 	t.Parallel()
 
-	t.Run("healthz", func(t *testing.T) {
-		t.Parallel()
-
-		routes := newTestRoutes(t)
-		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/healthz", nil)
-		rec := httptest.NewRecorder()
-		routes.ServeHTTP(rec, req)
-
-		if rec.Code != http.StatusOK {
-			t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
-		}
-	})
-
 	t.Run("create invalid json", func(t *testing.T) {
 		t.Parallel()
 
-		routes := newTestRoutes(t)
+		routes := newTestBookmarkMux(t)
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString("{bad"))
 		rec := httptest.NewRecorder()
 		routes.ServeHTTP(rec, req)
@@ -90,7 +79,7 @@ func TestBookmarkHandler(t *testing.T) {
 	t.Run("create invalid url", func(t *testing.T) {
 		t.Parallel()
 
-		routes := newTestRoutes(t)
+		routes := newTestBookmarkMux(t)
 		body := `{"url":"ftp://example.com","title":"Invalid"}`
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body))
 		rec := httptest.NewRecorder()
@@ -104,7 +93,7 @@ func TestBookmarkHandler(t *testing.T) {
 	t.Run("create get and list", func(t *testing.T) {
 		t.Parallel()
 
-		routes := newTestRoutes(t)
+		routes := newTestBookmarkMux(t)
 		body := `{"url":"https://go.dev","title":"Go"}`
 		createReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body))
 		createRec := httptest.NewRecorder()
@@ -144,7 +133,7 @@ func TestBookmarkHandler(t *testing.T) {
 	t.Run("get not found", func(t *testing.T) {
 		t.Parallel()
 
-		routes := newTestRoutes(t)
+		routes := newTestBookmarkMux(t)
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/bookmarks/unknown", nil)
 		rec := httptest.NewRecorder()
 		routes.ServeHTTP(rec, req)
