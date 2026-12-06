@@ -1,8 +1,8 @@
 # go-base
 
-Go development base with Clean Architecture, `mise`, `hk`, `golangci-lint` v2, `go-test-coverage`, and GitHub Actions CI.
+Clean Architecture・`mise`・`hk`・`golangci-lint` v2・`go-test-coverage`・GitHub Actions CI を備えた Go 開発ベースリポジトリです。
 
-## Quick Start
+## クイックスタート
 
 ```sh
 mise trust
@@ -10,29 +10,29 @@ mise run setup
 mise run verify
 ```
 
-Run the sample HTTP server:
+サンプル HTTP サーバーの起動：
 
 ```sh
 go run ./cmd/server
 ```
 
-## Available Tasks
+## 利用可能なタスク
 
-| Command | Description |
+| コマンド | 内容 |
 | --- | --- |
-| `mise run setup` | Install tools via `mise` and register Git hooks via `hk` |
-| `mise run fix` | Auto-fix formatting, lint issues, and `go.mod` |
-| `mise run check` | Run all `hk` static checks (`golangci-lint`, `go mod tidy`, `actionlint`, `gitleaks`) |
-| `mise run test` | Run unit tests with `-race -shuffle=on` |
-| `mise run test-cover` | Run tests and enforce coverage thresholds (`.testcoverage.yml`) |
-| `mise run vuln` | Run `govulncheck ./...` |
-| `mise run build` | Build all packages |
-| `mise run verify` | Run full verification (`check`, `test-cover`, `vuln`, `build`) |
+| `mise run setup` | `mise` でツールをインストールし、`hk` の Git フックを登録 |
+| `mise run fix` | フォーマット・lint・`go.mod` を自動修正 |
+| `mise run check` | `hk` の全静的チェックを実行（`golangci-lint`, `go mod tidy`, `actionlint`, `gitleaks`） |
+| `mise run test` | `-race -shuffle=on` 付きでユニットテストを実行 |
+| `mise run test-cover` | テスト実行＋カバレッジ閾値チェック（`.testcoverage.yml`） |
+| `mise run vuln` | `govulncheck ./...` で脆弱性スキャンを実行 |
+| `mise run build` | 全パッケージをビルド |
+| `mise run verify` | ローカル全体検証（`check`, `test-cover`, `vuln`, `build`） |
 
-## Starting a New Project from This Base
+## 新規プロジェクトのベースとして流用するとき
 
-When reusing this repository for a new module, replace `github.com/hiiamkazuto/go-base` across **all** of the following so `depguard` and `goimports` remain active:
+別プロジェクトに流用する際は、`depguard` と `goimports` が正しく機能するよう、`github.com/hiiamkazuto/go-base` を以下の**すべて**で一括置換してください：
 
 - `go.mod`
-- `.golangci.yml` (`depguard` rules and `goimports.local-prefixes`)
-- Go import paths (`cmd/`, `internal/`)
+- `.golangci.yml`（`depguard` ルールと `goimports.local-prefixes`）
+- Go の import パス（`cmd/`・`internal/`）
