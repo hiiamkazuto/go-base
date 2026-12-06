@@ -1,0 +1,137 @@
+// Package http provides HTTP transport adapters for application use cases.
+package http
+
+import (
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/hiiamkazuto/go-base/internal/domain"
+	"github.com/hiiamkazuto/go-base/internal/usecase"
+)
+
+// BookmarkHandler exposes bookmark use cases over HTTP.
+type BookmarkHandler struct {
+	usecase *usecase.BookmarkUsecase
+}
+
+// NewBookmarkHandler creates a new BookmarkHandler.
+func NewBookmarkHandler(uc *usecase.BookmarkUsecase) *BookmarkHandler {
+	return &BookmarkHandler{usecase: uc}
+}
+
+// Routes returns an http.Handler with all bookmark routes registered.
+func (h *BookmarkHandler) Routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", h.handleHealth)
+	mux.HandleFunc("POST /bookmarks", h.handleCreate)
+	mux.HandleFunc("GET /bookmarks", h.handleList)
+	mux.HandleFunc("GET /bookmarks/{id}", h.handleGet)
+	return mux
+}
+
+type createBookmarkRequest struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+}
+
+type bookmarkResponse struct {
+	ID        string    `json:"id"`
+	URL       string    `json:"url"`
+	Title     string    `json:"title"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type errorResponse struct {
+	Error string `json:"error"`
+}
+
+func (h *BookmarkHandler) handleHealth(w http.ResponseWriter, _ *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
+	var req createBookmarkRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
+		return
+	}
+
+	bm, err := h.usecase.Create(r.Context(), usecase.CreateBookmarkInput{
+		URL:   req.URL,
+		Title: req.Title,
+	})
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusCreated, toBookmarkResponse(bm))
+}
+
+func (h *BookmarkHandler) handleList(w http.ResponseWriter, r *http.Request) {
+	bookmarks, err := h.usecase.List(r.Context())
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	resp := make([]bookmarkResponse, 0, len(bookmarks))
+	for _, bm := range bookmarks {
+		resp = append(resp, toBookmarkResponse(bm))
+	}
+
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *BookmarkHandler) handleGet(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	bm, err := h.usecase.Get(r.Context(), id)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, toBookmarkResponse(bm))
+}
+
+func toBookmarkResponse(bm domain.Bookmark) bookmarkResponse {
+	return bookmarkResponse{
+		ID:        bm.ID,
+		URL:       bm.URL,
+		Title:     bm.Title,
+		CreatedAt: bm.CreatedAt,
+	}
+}
+
+func writeDomainError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, domain.ErrInvalidBookmarkID),
+		errors.Is(err, domain.ErrInvalidURL),
+		errors.Is(err, domain.ErrInvalidTitle):
+		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+	case errors.Is(err, domain.ErrBookmarkNotFound):
+		writeJSON(w, http.StatusNotFound, errorResponse{Error: err.Error()})
+	case errors.Is(err, domain.ErrDuplicateBookmark):
+		writeJSON(w, http.StatusConflict, errorResponse{Error: err.Error()})
+	default:
+		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal server error"})
+	}
+}
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	body, err := json.Marshal(payload)
+	if err != nil {
+		slog.Error("failed to marshal JSON response", "error", err)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	if _, err := w.Write(body); err != nil {
+		slog.Error("failed to write HTTP response", "error", err)
+	}
+}

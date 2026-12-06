@@ -1,0 +1,167 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    # Correctness & bugs
+    - bodyclose
+    - contextcheck
+    - durationcheck
+    - errcheck
+    - errname
+    - errorlint
+    - govet
+    - ineffassign
+    - nilerr
+    - nilnil
+    - noctx
+    - staticcheck
+    - unused
+
+    # Security
+    - gosec
+
+    # Architecture & style
+    - depguard
+    - gocognit
+    - gocritic
+    - misspell
+    - modernize
+    - nolintlint
+    - prealloc
+    - revive
+    - unconvert
+    - unparam
+
+    # Testing
+    - thelper
+    - tparallel
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+      check-blank: true
+
+    govet:
+      enable:
+        - nilness
+        - shadow
+        - unusedwrite
+
+    gocognit:
+      min-complexity: 20
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+      disabled-checks:
+        - hugeParam
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    revive:
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: range
+        - name: receiver-naming
+        - name: superfluous-else
+        - name: time-naming
+        - name: unexported-return
+        - name: var-declaration
+
+    depguard:
+      rules:
+        deprecated-packages:
+          files:
+            - "$all"
+          deny:
+            - pkg: io/ioutil
+              desc: "io/ioutil is deprecated; use io or os instead."
+            - pkg: github.com/pkg/errors
+              desc: "Use standard library errors and fmt.Errorf with %w."
+
+        domain-isolation:
+          files:
+            - "**/internal/domain/**/*.go"
+          deny:
+            - pkg: github.com/hiiamkazuto/go-base/internal/usecase
+              desc: "domain must not depend on usecase."
+            - pkg: github.com/hiiamkazuto/go-base/internal/adapter
+              desc: "domain must not depend on adapter."
+            - pkg: github.com/hiiamkazuto/go-base/internal/infra
+              desc: "domain must not depend on infra."
+            - pkg: net/http
+              desc: "domain must not depend on net/http."
+            - pkg: database/sql
+              desc: "domain must not depend on database/sql."
+
+        usecase-isolation:
+          files:
+            - "**/internal/usecase/**/*.go"
+          deny:
+            - pkg: github.com/hiiamkazuto/go-base/internal/adapter
+              desc: "usecase must not depend on adapter."
+            - pkg: github.com/hiiamkazuto/go-base/internal/infra
+              desc: "usecase must not depend on infra."
+            - pkg: net/http
+              desc: "usecase must not depend on net/http."
+            - pkg: database/sql
+              desc: "usecase must not depend on database/sql."
+
+        adapter-isolation:
+          files:
+            - "**/internal/adapter/**/*.go"
+          deny:
+            - pkg: github.com/hiiamkazuto/go-base/internal/infra
+              desc: "adapter must not depend on infra; depend on usecase/domain."
+
+        infra-isolation:
+          files:
+            - "**/internal/infra/**/*.go"
+          deny:
+            - pkg: github.com/hiiamkazuto/go-base/internal/adapter
+              desc: "infra must not depend on adapter."
+            - pkg: github.com/hiiamkazuto/go-base/internal/usecase
+              desc: "infra must not depend on usecase; implement domain interfaces."
+
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gocognit
+          - gosec
+          - unparam
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/hiiamkazuto/go-base
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
