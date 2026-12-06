@@ -7,16 +7,15 @@ Clean Architecture と自動品質ゲート（`mise` / `hk` / `golangci-lint` / 
 変更完了前に必ず以下を実行する：
 
 ```sh
-mise run fix         # フォーマット・lint・go.mod の自動修正
-mise run verify      # 静的解析・race 付きテスト・govulncheck・ビルド
-mise run test-cover  # カバレッジ閾値チェック（正本: .testcoverage.yml）
+mise run fix     # フォーマット・lint・go.mod の自動修正
+mise run verify  # 静的解析・カバレッジ閾値付きテスト・govulncheck・ビルド
 ```
 
 ## アーキテクチャ
 
 厳格な Clean Architecture（`adapter → usecase → domain ← infra`）を採用し、依存方向は `.golangci.yml` の `depguard` で機械強制する。
 
-- `cmd/<app>/`: プロセス起動・終了制御（`main.go`）と手動 DI の配線（`di.go`）
+- `cmd/<app>/`: プロセス起動・終了制御（`main.go`）、手動 DI の配線（`di.go`）、配線結合テスト（`di_test.go`）
 - `internal/domain/`: 純粋なビジネスルール、エンティティ、ドメインエラー、リポジトリ IF
 - `internal/usecase/`: アプリケーションユースケース、境界 DTO、ユースケースエラー
 - `internal/adapter/`: 外部入出力ハンドラ（利用側インターフェース経由で `usecase` のみに依存）
@@ -27,4 +26,4 @@ mise run test-cover  # カバレッジ閾値チェック（正本: .testcoverage
 - Go の正確なパッチバージョンは `go.mod` のみで管理する（`mise.toml` と `Dockerfile` はマイナー指定＋`GOTOOLCHAIN=auto`）。
 - Linter や外部バイナリは `mise.toml`、Go 製コード生成ツールは `go get -tool <pkg>`（`go tool`）で管理する。
 - Go 標準ライブラリを優先し、エラーは `%w` でラップして `errors.Is` / `errors.As` で判定する。
-- テストは標準 `testing` で並列実行可能なテーブル駆動テストを書く。
+- テストは標準 `testing` で並列実行可能なテストを書く（入力バリエーションが多い場合はテーブル駆動）。

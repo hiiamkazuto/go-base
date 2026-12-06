@@ -20,11 +20,11 @@ hk install --mise
 
 [tasks.fix]
 description = "Auto-fix formatting, lint issues, and go.mod"
-run = "hk fix --all"
+run = "hk fix --all --no-progress"
 
 [tasks.check]
 description = "Run all static checks (lint, format, go mod tidy, actionlint, gitleaks)"
-run = "hk check --all"
+run = "hk check --all --no-progress"
 
 [tasks.lint]
 description = "Run golangci-lint"
@@ -50,5 +50,5 @@ description = "Build all packages"
 run = "go build ./..."
 
 [tasks.verify]
-description = "Run full local verification (check + test + vuln + build)"
-depends = ["check", "test", "vuln", "build"]
+description = "Run full local verification (check + test-cover + vuln + build)"
+depends = ["check", "test-cover", "vuln", "build"]

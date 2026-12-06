@@ -108,11 +108,11 @@ func toBookmarkResponse(bm usecase.BookmarkOutput) bookmarkResponse {
 func writeUsecaseError(ctx context.Context, w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, usecase.ErrInvalidInput):
-		writeJSON(ctx, w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusBadRequest, errorResponse{Error: "invalid request"})
 	case errors.Is(err, usecase.ErrNotFound):
-		writeJSON(ctx, w, http.StatusNotFound, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusNotFound, errorResponse{Error: "bookmark not found"})
 	case errors.Is(err, usecase.ErrConflict):
-		writeJSON(ctx, w, http.StatusConflict, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusConflict, errorResponse{Error: "bookmark already exists"})
 	default:
 		slog.ErrorContext(ctx, "unexpected internal error", "error", err)
 		writeJSON(ctx, w, http.StatusInternalServerError, errorResponse{Error: "internal server error"})
