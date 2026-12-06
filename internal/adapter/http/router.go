@@ -16,10 +16,6 @@ func NewRouter(bookmarkHandler *BookmarkHandler) http.Handler {
 	return mux
 }
 
-type errorResponse struct {
-	Error string `json:"error"`
-}
-
 func handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(r.Context(), w, http.StatusOK, map[string]string{"status": "ok"})
 }
