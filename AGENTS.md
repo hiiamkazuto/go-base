@@ -1,51 +1,30 @@
 # AGENTS.md
 
-Go development base following Clean Architecture and strict automated quality gates.
+Clean Architecture と自動品質ゲート（`mise` / `hk` / `golangci-lint` / `go-test-coverage`）を採用した Go リポジトリ。
 
-## Verification Workflow
+## 検証手順
 
-Always run these commands after making changes:
+変更完了前に必ず以下を実行する：
 
 ```sh
-mise run fix      # Auto-fix formatting, lint issues, and go.mod
-mise run verify   # Full check: hk check --all + test (-race -shuffle=on) + govulncheck + build
+mise run fix         # フォーマット・lint・go.mod の自動修正
+mise run verify      # 静的解析・race 付きテスト・govulncheck・ビルド
+mise run test-cover  # カバレッジ閾値チェック（正本: .testcoverage.yml）
 ```
 
-Individual tasks:
-- `mise run check` — Run all `hk` static checks (`golangci-lint`, `go mod tidy`, `actionlint`, `gitleaks`)
-- `mise run test` — Run unit tests (`go test -race -shuffle=on -count=1 ./...`)
-- `mise run vuln` — Run `govulncheck ./...`
-- `mise run build` — Run `go build ./...`
+## アーキテクチャ
 
-## Architecture (Clean Architecture)
+厳格な Clean Architecture（`adapter → usecase → domain ← infra`）を採用し、依存方向は `.golangci.yml` の `depguard` で機械強制する。
 
-```text
-cmd/server/           # Entrypoint (main.go: lifecycle, di.go: manual dependency wiring)
-internal/
-  domain/             # Entities, value objects, domain errors, repository interfaces
-  usecase/            # Application use cases (depends ONLY on domain)
-  adapter/http/       # Transport handlers & DTOs (depends ONLY on usecase)
-  infra/memory/       # Repository & external implementations (depends ONLY on domain)
-```
+- `cmd/<app>/`: プロセス起動・終了制御（`main.go`）と手動 DI の配線（`di.go`）
+- `internal/domain/`: 純粋なビジネスルール、エンティティ、ドメインエラー、リポジトリ IF
+- `internal/usecase/`: アプリケーションユースケース、境界 DTO、ユースケースエラー
+- `internal/adapter/`: 外部入出力ハンドラ（利用側インターフェース経由で `usecase` のみに依存）
+- `internal/infra/`: `domain` のインターフェースを実装する永続化・外部接続層
 
-Dependency rules are mechanically enforced by `depguard` in `.golangci.yml`:
-- `domain` may ONLY import Go standard library and `domain`.
-- `usecase` may ONLY import Go standard library, `domain`, and `usecase`.
-- `adapter` must NOT import `domain` or `infra`.
-- `infra` must NOT import `adapter` or `usecase`.
+## ツール管理・実装規約
 
-Never bypass `depguard` or linters with `//nolint` unless strictly justified (and always include a specific linter name and explanation).
-
-## Tooling Policy
-
-- **Go version (SSOT)**: pin the exact version in `go.mod` only (`mise.toml` and `Dockerfile` track the minor version with `GOTOOLCHAIN=auto`).
-- **Linters and external binaries** (`hk`, `pkl`, `golangci-lint`, `govulncheck`, `actionlint`, `gitleaks`): manage in `mise.toml`. Do NOT add `golangci-lint` to `go.mod`.
-- **Go code generators** (`mockgen`, `sqlc`, `stringer`, etc.): when needed, manage via Go's `tool` directive (`go get -tool <pkg>`) and invoke via `go tool <name>`.
-
-## Coding & Testing Conventions
-
-- Prefer Go standard library over third-party dependencies.
-- Wrap errors with `fmt.Errorf("...: %w", err)` and inspect with `errors.Is` / `errors.As`.
-- Write table-driven tests using the standard `testing` package (`t.Parallel()` where safe, `t.Helper()` in helpers).
-- Maintain coverage thresholds checked by `mise run test-cover`: `internal/domain` >= 100%, `internal` >= 75%.
-- Keep functions small and cohesive (`gocognit` limit is 20).
+- Go の正確なパッチバージョンは `go.mod` のみで管理する（`mise.toml` と `Dockerfile` はマイナー指定＋`GOTOOLCHAIN=auto`）。
+- Linter や外部バイナリは `mise.toml`、Go 製コード生成ツールは `go get -tool <pkg>`（`go tool`）で管理する。
+- Go 標準ライブラリを優先し、エラーは `%w` でラップして `errors.Is` / `errors.As` で判定する。
+- テストは標準 `testing` で並列実行可能なテーブル駆動テストを書く。
