@@ -34,8 +34,21 @@ description = "Run unit tests with race detector and shuffle"
 run = "go test -race -shuffle=on -count=1 ./..."
 
 [tasks.test-cover]
-description = "Run tests with coverage report"
-run = "go test -race -shuffle=on -coverprofile=coverage.out ./..."
+description = "Run tests with coverage thresholds (domain >= 100%, internal >= 75%)"
+run = """
+set -eu
+go test -race -shuffle=on -count=1 -coverprofile=coverage.out ./internal/...
+total=$(go tool cover -func=coverage.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
+echo "internal coverage: ${total}% (min: 75%)"
+awk -v cov="$total" -v min="75" 'BEGIN { exit (cov + 0 < min + 0) ? 1 : 0 }'
+
+go test -race -shuffle=on -count=1 -coverprofile=coverage-domain.out ./internal/domain/...
+domain=$(go tool cover -func=coverage-domain.out | awk '/^total:/ {gsub(/%/, "", $3); print $3}')
+echo "domain coverage: ${domain}% (min: 100%)"
+awk -v cov="$domain" -v min="100" 'BEGIN { exit (cov + 0 < min + 0) ? 1 : 0 }'
+
+go test -race -shuffle=on -count=1 ./cmd/...
+"""
 
 [tasks.vuln]
 description = "Run govulncheck vulnerability scan"

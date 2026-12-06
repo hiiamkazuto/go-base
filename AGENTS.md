@@ -47,4 +47,5 @@ Never bypass `depguard` or linters with `//nolint` unless strictly justified (an
 - Prefer Go standard library over third-party dependencies.
 - Wrap errors with `fmt.Errorf("...: %w", err)` and inspect with `errors.Is` / `errors.As`.
 - Write table-driven tests using the standard `testing` package (`t.Parallel()` where safe, `t.Helper()` in helpers).
+- Maintain coverage thresholds checked by `mise run test-cover`: `internal/domain` >= 100%, `internal` >= 75%.
 - Keep functions small and cohesive (`gocognit` limit is 20).
