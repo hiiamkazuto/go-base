@@ -15,8 +15,8 @@ import (
 func buildHandler() http.Handler {
 	repo := memory.NewBookmarkRepository()
 	uc := usecase.NewBookmarkUsecase(repo, generateID, time.Now)
-	handler := httpadapter.NewBookmarkHandler(uc)
-	return handler.Routes()
+	bookmarkHandler := httpadapter.NewBookmarkHandler(uc)
+	return httpadapter.NewRouter(bookmarkHandler)
 }
 
 func generateID() string {

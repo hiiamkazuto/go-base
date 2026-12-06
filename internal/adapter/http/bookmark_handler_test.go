@@ -55,7 +55,7 @@ func newTestRoutes(t *testing.T) http.Handler {
 		func() string { return "bm-1" },
 		func() time.Time { return fixedNow },
 	)
-	return httpadapter.NewBookmarkHandler(uc).Routes()
+	return httpadapter.NewRouter(httpadapter.NewBookmarkHandler(uc))
 }
 
 func TestBookmarkHandler(t *testing.T) {
