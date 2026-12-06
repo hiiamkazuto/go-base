@@ -9,7 +9,7 @@ import (
 	"net/http"
 )
 
-const maxRequestBodyBytes = 1 << 20 // 1 MiB
+const maxRequestBodyBytes = 1 << 20
 
 var errTrailingJSON = errors.New("request body must contain a single JSON value")
 

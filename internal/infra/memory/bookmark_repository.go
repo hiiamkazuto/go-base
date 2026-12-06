@@ -1,4 +1,3 @@
-// Package memory provides thread-safe in-memory repository implementations.
 package memory
 
 import (
@@ -10,20 +9,17 @@ import (
 	"github.com/hiiamkazuto/go-base/internal/domain"
 )
 
-// BookmarkRepository stores bookmarks in memory.
 type BookmarkRepository struct {
 	mu    sync.RWMutex
 	items map[string]domain.Bookmark
 }
 
-// NewBookmarkRepository creates an empty in-memory BookmarkRepository.
 func NewBookmarkRepository() *BookmarkRepository {
 	return &BookmarkRepository{
 		items: make(map[string]domain.Bookmark),
 	}
 }
 
-// Save persists a bookmark and returns ErrDuplicateBookmark if its ID already exists.
 func (r *BookmarkRepository) Save(ctx context.Context, bookmark domain.Bookmark) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -39,7 +35,6 @@ func (r *BookmarkRepository) Save(ctx context.Context, bookmark domain.Bookmark)
 	return nil
 }
 
-// FindByID retrieves a bookmark by ID.
 func (r *BookmarkRepository) FindByID(ctx context.Context, id string) (domain.Bookmark, error) {
 	if err := ctx.Err(); err != nil {
 		return domain.Bookmark{}, err
@@ -55,7 +50,6 @@ func (r *BookmarkRepository) FindByID(ctx context.Context, id string) (domain.Bo
 	return bookmark, nil
 }
 
-// List returns all bookmarks sorted by creation time, then ID.
 func (r *BookmarkRepository) List(ctx context.Context) ([]domain.Bookmark, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err

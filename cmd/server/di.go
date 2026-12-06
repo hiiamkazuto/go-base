@@ -10,7 +10,6 @@ import (
 	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
 
-// buildHandler wires concrete dependencies and returns the root HTTP handler.
 func buildHandler() http.Handler {
 	repo := memory.NewBookmarkRepository()
 	uc := usecase.NewBookmarkUsecase(repo, rand.Text, time.Now)

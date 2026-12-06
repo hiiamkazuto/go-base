@@ -9,19 +9,13 @@ import (
 )
 
 var (
-	// ErrInvalidBookmarkID is returned when a bookmark ID is empty.
-	ErrInvalidBookmarkID = fmt.Errorf("%w: bookmark id must not be empty", ErrInvalid)
-	// ErrInvalidBookmarkURL is returned when a bookmark URL is missing or not HTTP(S).
-	ErrInvalidBookmarkURL = fmt.Errorf("%w: bookmark url must be a valid http or https URL", ErrInvalid)
-	// ErrInvalidBookmarkTitle is returned when a bookmark title is empty.
+	ErrInvalidBookmarkID    = fmt.Errorf("%w: bookmark id must not be empty", ErrInvalid)
+	ErrInvalidBookmarkURL   = fmt.Errorf("%w: bookmark url must be a valid http or https URL", ErrInvalid)
 	ErrInvalidBookmarkTitle = fmt.Errorf("%w: bookmark title must not be empty", ErrInvalid)
-	// ErrBookmarkNotFound is returned when a bookmark cannot be found.
-	ErrBookmarkNotFound = fmt.Errorf("%w: bookmark not found", ErrNotFound)
-	// ErrDuplicateBookmark is returned when a bookmark with the same ID already exists.
-	ErrDuplicateBookmark = fmt.Errorf("%w: bookmark already exists", ErrConflict)
+	ErrBookmarkNotFound     = fmt.Errorf("%w: bookmark not found", ErrNotFound)
+	ErrDuplicateBookmark    = fmt.Errorf("%w: bookmark already exists", ErrConflict)
 )
 
-// Bookmark represents a saved web link.
 type Bookmark struct {
 	ID        string
 	URL       string
@@ -29,7 +23,6 @@ type Bookmark struct {
 	CreatedAt time.Time
 }
 
-// NewBookmark validates inputs and constructs a Bookmark entity.
 func NewBookmark(id, rawURL, title string, now time.Time) (Bookmark, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
@@ -55,7 +48,6 @@ func NewBookmark(id, rawURL, title string, now time.Time) (Bookmark, error) {
 	}, nil
 }
 
-// BookmarkRepository defines persistence operations for bookmarks.
 type BookmarkRepository interface {
 	Save(ctx context.Context, bookmark Bookmark) error
 	FindByID(ctx context.Context, id string) (Bookmark, error)
