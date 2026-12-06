@@ -16,7 +16,7 @@ local pre_push_steps = new Mapping<String, Step> {
     ["go-test"] {
         glob = List("go.mod", "go.sum", "**/*.go")
         batch = true
-        check = "go test -race -short ./..."
+        check = "go test -race -shuffle=on -short ./..."
     }
 }
 

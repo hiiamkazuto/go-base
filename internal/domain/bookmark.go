@@ -11,10 +11,10 @@ import (
 var (
 	// ErrInvalidBookmarkID is returned when a bookmark ID is empty.
 	ErrInvalidBookmarkID = fmt.Errorf("%w: bookmark id must not be empty", ErrInvalid)
-	// ErrInvalidURL is returned when a bookmark URL is missing or not HTTP(S).
-	ErrInvalidURL = fmt.Errorf("%w: bookmark url must be a valid http or https URL", ErrInvalid)
-	// ErrInvalidTitle is returned when a bookmark title is empty.
-	ErrInvalidTitle = fmt.Errorf("%w: bookmark title must not be empty", ErrInvalid)
+	// ErrInvalidBookmarkURL is returned when a bookmark URL is missing or not HTTP(S).
+	ErrInvalidBookmarkURL = fmt.Errorf("%w: bookmark url must be a valid http or https URL", ErrInvalid)
+	// ErrInvalidBookmarkTitle is returned when a bookmark title is empty.
+	ErrInvalidBookmarkTitle = fmt.Errorf("%w: bookmark title must not be empty", ErrInvalid)
 	// ErrBookmarkNotFound is returned when a bookmark cannot be found.
 	ErrBookmarkNotFound = fmt.Errorf("%w: bookmark not found", ErrNotFound)
 	// ErrDuplicateBookmark is returned when a bookmark with the same ID already exists.
@@ -39,12 +39,12 @@ func NewBookmark(id, rawURL, title string, now time.Time) (Bookmark, error) {
 	rawURL = strings.TrimSpace(rawURL)
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
-		return Bookmark{}, ErrInvalidURL
+		return Bookmark{}, ErrInvalidBookmarkURL
 	}
 
 	title = strings.TrimSpace(title)
 	if title == "" {
-		return Bookmark{}, ErrInvalidTitle
+		return Bookmark{}, ErrInvalidBookmarkTitle
 	}
 
 	return Bookmark{

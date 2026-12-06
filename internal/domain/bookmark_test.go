@@ -50,28 +50,28 @@ func TestNewBookmark(t *testing.T) {
 			id:      "bm-1",
 			rawURL:  "",
 			title:   "Go",
-			wantErr: domain.ErrInvalidURL,
+			wantErr: domain.ErrInvalidBookmarkURL,
 		},
 		{
 			name:    "unsupported scheme",
 			id:      "bm-1",
 			rawURL:  "ftp://example.com/file",
 			title:   "FTP",
-			wantErr: domain.ErrInvalidURL,
+			wantErr: domain.ErrInvalidBookmarkURL,
 		},
 		{
 			name:    "missing host",
 			id:      "bm-1",
 			rawURL:  "https:///path-only",
 			title:   "Missing Host",
-			wantErr: domain.ErrInvalidURL,
+			wantErr: domain.ErrInvalidBookmarkURL,
 		},
 		{
 			name:    "empty title",
 			id:      "bm-1",
 			rawURL:  "https://go.dev",
 			title:   "  ",
-			wantErr: domain.ErrInvalidTitle,
+			wantErr: domain.ErrInvalidBookmarkTitle,
 		},
 	}
 
