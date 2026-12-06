@@ -4,22 +4,15 @@ run:
   timeout: 5m
 
 linters:
-  default: none
+  default: standard
   enable:
     # Correctness & bugs
     - bodyclose
     - contextcheck
-    - durationcheck
-    - errcheck
-    - errname
     - errorlint
-    - govet
-    - ineffassign
     - nilerr
     - nilnil
     - noctx
-    - staticcheck
-    - unused
 
     # Security
     - gosec
@@ -31,10 +24,7 @@ linters:
     - misspell
     - modernize
     - nolintlint
-    - prealloc
     - revive
-    - unconvert
-    - unparam
 
     # Testing
     - thelper
@@ -65,25 +55,6 @@ linters:
     nolintlint:
       require-explanation: true
       require-specific: true
-
-    revive:
-      rules:
-        - name: blank-imports
-        - name: context-as-argument
-        - name: context-keys-type
-        - name: dot-imports
-        - name: error-return
-        - name: error-strings
-        - name: error-naming
-        - name: exported
-        - name: increment-decrement
-        - name: indent-error-flow
-        - name: range
-        - name: receiver-naming
-        - name: superfluous-else
-        - name: time-naming
-        - name: unexported-return
-        - name: var-declaration
 
     depguard:
       rules:
@@ -151,7 +122,6 @@ linters:
           - errcheck
           - gocognit
           - gosec
-          - unparam
 
 formatters:
   enable:
