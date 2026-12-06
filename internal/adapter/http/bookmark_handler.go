@@ -2,6 +2,7 @@
 package httpadapter
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -48,8 +49,8 @@ type errorResponse struct {
 	Error string `json:"error"`
 }
 
-func (h *BookmarkHandler) handleHealth(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+func (h *BookmarkHandler) handleHealth(w http.ResponseWriter, r *http.Request) {
+	writeJSON(r.Context(), w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
 const maxRequestBodyBytes = 1 << 20 // 1 MiB
@@ -59,7 +60,7 @@ func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 
 	var req createBookmarkRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
+		writeJSON(r.Context(), w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
 		return
 	}
 
@@ -68,17 +69,17 @@ func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 		Title: req.Title,
 	})
 	if err != nil {
-		writeDomainError(w, err)
+		writeDomainError(r.Context(), w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, toBookmarkResponse(bm))
+	writeJSON(r.Context(), w, http.StatusCreated, toBookmarkResponse(bm))
 }
 
 func (h *BookmarkHandler) handleList(w http.ResponseWriter, r *http.Request) {
 	bookmarks, err := h.usecase.List(r.Context())
 	if err != nil {
-		writeDomainError(w, err)
+		writeDomainError(r.Context(), w, err)
 		return
 	}
 
@@ -87,18 +88,18 @@ func (h *BookmarkHandler) handleList(w http.ResponseWriter, r *http.Request) {
 		resp = append(resp, toBookmarkResponse(bm))
 	}
 
-	writeJSON(w, http.StatusOK, resp)
+	writeJSON(r.Context(), w, http.StatusOK, resp)
 }
 
 func (h *BookmarkHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	bm, err := h.usecase.Get(r.Context(), id)
 	if err != nil {
-		writeDomainError(w, err)
+		writeDomainError(r.Context(), w, err)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, toBookmarkResponse(bm))
+	writeJSON(r.Context(), w, http.StatusOK, toBookmarkResponse(bm))
 }
 
 func toBookmarkResponse(bm domain.Bookmark) bookmarkResponse {
@@ -110,26 +111,26 @@ func toBookmarkResponse(bm domain.Bookmark) bookmarkResponse {
 	}
 }
 
-func writeDomainError(w http.ResponseWriter, err error) {
+func writeDomainError(ctx context.Context, w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, domain.ErrInvalidBookmarkID),
 		errors.Is(err, domain.ErrInvalidURL),
 		errors.Is(err, domain.ErrInvalidTitle):
-		writeJSON(w, http.StatusBadRequest, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusBadRequest, errorResponse{Error: err.Error()})
 	case errors.Is(err, domain.ErrBookmarkNotFound):
-		writeJSON(w, http.StatusNotFound, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusNotFound, errorResponse{Error: err.Error()})
 	case errors.Is(err, domain.ErrDuplicateBookmark):
-		writeJSON(w, http.StatusConflict, errorResponse{Error: err.Error()})
+		writeJSON(ctx, w, http.StatusConflict, errorResponse{Error: err.Error()})
 	default:
-		slog.Error("unexpected internal error", "error", err)
-		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal server error"})
+		slog.ErrorContext(ctx, "unexpected internal error", "error", err)
+		writeJSON(ctx, w, http.StatusInternalServerError, errorResponse{Error: "internal server error"})
 	}
 }
 
-func writeJSON(w http.ResponseWriter, status int, payload any) {
+func writeJSON(ctx context.Context, w http.ResponseWriter, status int, payload any) {
 	body, err := json.Marshal(payload)
 	if err != nil {
-		slog.Error("failed to marshal JSON response", "error", err)
+		slog.ErrorContext(ctx, "failed to marshal JSON response", "error", err)
 		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
@@ -137,6 +138,6 @@ func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
-		slog.Error("failed to write HTTP response", "error", err)
+		slog.ErrorContext(ctx, "failed to write HTTP response", "error", err)
 	}
 }
