@@ -8,7 +8,7 @@ pkl = "0.33.1"
 golangci-lint = "2.15.0"
 actionlint = "1.7.12"
 gitleaks = "8.30.1"
-"go:golang.org/x/vuln/cmd/govulncheck" = "latest"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.10.0"
 
 [tasks.setup]
 description = "Install tools and git hooks"
@@ -48,6 +48,3 @@ run = "go build ./..."
 [tasks.verify]
 description = "Run full local verification (check + test + vuln + build)"
 depends = ["check", "test", "vuln", "build"]
-
-[tasks.pre-commit]
-run = "hk run pre-commit"

@@ -1,4 +1,4 @@
-package http_test
+package httpadapter_test
 
 import (
 	"bytes"

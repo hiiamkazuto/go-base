@@ -1,5 +1,5 @@
-// Package http provides HTTP transport adapters for application use cases.
-package http
+// Package httpadapter provides HTTP transport adapters for application use cases.
+package httpadapter
 
 import (
 	"encoding/json"
@@ -52,7 +52,11 @@ func (h *BookmarkHandler) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
+const maxRequestBodyBytes = 1 << 20 // 1 MiB
+
 func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
+
 	var req createBookmarkRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
@@ -117,6 +121,7 @@ func writeDomainError(w http.ResponseWriter, err error) {
 	case errors.Is(err, domain.ErrDuplicateBookmark):
 		writeJSON(w, http.StatusConflict, errorResponse{Error: err.Error()})
 	default:
+		slog.Error("unexpected internal error", "error", err)
 		writeJSON(w, http.StatusInternalServerError, errorResponse{Error: "internal server error"})
 	}
 }
