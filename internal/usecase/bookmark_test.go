@@ -82,8 +82,8 @@ func TestBookmarkUsecase_CreateAndGet(t *testing.T) {
 	if err != nil {
 		t.Fatalf("List() unexpected error = %v", err)
 	}
-	if len(list) != 1 {
-		t.Fatalf("len(List()) = %d, want 1", len(list))
+	if len(list) != 1 || list[0] != created {
+		t.Fatalf("List() = %+v, want [%+v]", list, created)
 	}
 }
 
@@ -106,8 +106,8 @@ func TestBookmarkUsecase_Errors(t *testing.T) {
 			URL:   "not-a-url",
 			Title: "Invalid",
 		})
-		if !errors.Is(err, domain.ErrInvalidURL) {
-			t.Fatalf("Create() error = %v, want %v", err, domain.ErrInvalidURL)
+		if !errors.Is(err, usecase.ErrInvalidInput) {
+			t.Fatalf("Create() error = %v, want %v", err, usecase.ErrInvalidInput)
 		}
 	})
 
@@ -121,8 +121,33 @@ func TestBookmarkUsecase_Errors(t *testing.T) {
 		)
 
 		_, err := uc.Get(t.Context(), "missing")
-		if !errors.Is(err, domain.ErrBookmarkNotFound) {
-			t.Fatalf("Get() error = %v, want %v", err, domain.ErrBookmarkNotFound)
+		if !errors.Is(err, usecase.ErrNotFound) {
+			t.Fatalf("Get() error = %v, want %v", err, usecase.ErrNotFound)
+		}
+	})
+
+	t.Run("duplicate conflict", func(t *testing.T) {
+		t.Parallel()
+
+		uc := usecase.NewBookmarkUsecase(
+			newStubBookmarkRepo(),
+			func() string { return "bm-001" },
+			func() time.Time { return fixedNow },
+		)
+
+		if _, err := uc.Create(t.Context(), usecase.CreateBookmarkInput{
+			URL:   "https://go.dev",
+			Title: "Go",
+		}); err != nil {
+			t.Fatalf("first Create() unexpected error = %v", err)
+		}
+
+		_, err := uc.Create(t.Context(), usecase.CreateBookmarkInput{
+			URL:   "https://go.dev",
+			Title: "Go",
+		})
+		if !errors.Is(err, usecase.ErrConflict) {
+			t.Fatalf("second Create() error = %v, want %v", err, usecase.ErrConflict)
 		}
 	})
 

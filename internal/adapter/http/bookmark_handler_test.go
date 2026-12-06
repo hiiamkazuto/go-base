@@ -6,41 +6,50 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	httpadapter "github.com/hiiamkazuto/go-base/internal/adapter/http"
-	"github.com/hiiamkazuto/go-base/internal/domain"
 	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
 
-type fakeBookmarkRepo struct {
-	items map[string]domain.Bookmark
+type stubBookmarkService struct {
+	items map[string]usecase.BookmarkOutput
 }
 
-func newFakeBookmarkRepo() *fakeBookmarkRepo {
-	return &fakeBookmarkRepo{items: make(map[string]domain.Bookmark)}
+func newStubBookmarkService() *stubBookmarkService {
+	return &stubBookmarkService{items: make(map[string]usecase.BookmarkOutput)}
 }
 
-func (r *fakeBookmarkRepo) Save(_ context.Context, bm domain.Bookmark) error {
-	if _, exists := r.items[bm.ID]; exists {
-		return domain.ErrDuplicateBookmark
+func (s *stubBookmarkService) Create(_ context.Context, input usecase.CreateBookmarkInput) (usecase.BookmarkOutput, error) {
+	if !strings.HasPrefix(input.URL, "http://") && !strings.HasPrefix(input.URL, "https://") {
+		return usecase.BookmarkOutput{}, usecase.ErrInvalidInput
 	}
-	r.items[bm.ID] = bm
-	return nil
+	bm := usecase.BookmarkOutput{
+		ID:        "bm-1",
+		URL:       input.URL,
+		Title:     input.Title,
+		CreatedAt: time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC),
+	}
+	if _, exists := s.items[bm.ID]; exists {
+		return usecase.BookmarkOutput{}, usecase.ErrConflict
+	}
+	s.items[bm.ID] = bm
+	return bm, nil
 }
 
-func (r *fakeBookmarkRepo) FindByID(_ context.Context, id string) (domain.Bookmark, error) {
-	bm, ok := r.items[id]
+func (s *stubBookmarkService) Get(_ context.Context, id string) (usecase.BookmarkOutput, error) {
+	bm, ok := s.items[id]
 	if !ok {
-		return domain.Bookmark{}, domain.ErrBookmarkNotFound
+		return usecase.BookmarkOutput{}, usecase.ErrNotFound
 	}
 	return bm, nil
 }
 
-func (r *fakeBookmarkRepo) List(_ context.Context) ([]domain.Bookmark, error) {
-	result := make([]domain.Bookmark, 0, len(r.items))
-	for _, bm := range r.items {
+func (s *stubBookmarkService) List(_ context.Context) ([]usecase.BookmarkOutput, error) {
+	result := make([]usecase.BookmarkOutput, 0, len(s.items))
+	for _, bm := range s.items {
 		result = append(result, bm)
 	}
 	return result, nil
@@ -49,14 +58,8 @@ func (r *fakeBookmarkRepo) List(_ context.Context) ([]domain.Bookmark, error) {
 func newTestBookmarkMux(t *testing.T) http.Handler {
 	t.Helper()
 
-	fixedNow := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	uc := usecase.NewBookmarkUsecase(
-		newFakeBookmarkRepo(),
-		func() string { return "bm-1" },
-		func() time.Time { return fixedNow },
-	)
 	mux := http.NewServeMux()
-	httpadapter.NewBookmarkHandler(uc).Register(mux)
+	httpadapter.NewBookmarkHandler(newStubBookmarkService()).Register(mux)
 	return mux
 }
 

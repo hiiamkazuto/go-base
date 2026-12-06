@@ -3,16 +3,34 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/hiiamkazuto/go-base/internal/domain"
 )
 
+var (
+	// ErrInvalidInput is returned when usecase input violates domain validation.
+	ErrInvalidInput = errors.New("invalid input")
+	// ErrNotFound is returned when the requested resource does not exist.
+	ErrNotFound = errors.New("not found")
+	// ErrConflict is returned when a resource conflicts with an existing one.
+	ErrConflict = errors.New("conflict")
+)
+
 // CreateBookmarkInput holds parameters for creating a bookmark.
 type CreateBookmarkInput struct {
 	URL   string
 	Title string
+}
+
+// BookmarkOutput is the boundary DTO returned to outer layers.
+type BookmarkOutput struct {
+	ID        string
+	URL       string
+	Title     string
+	CreatedAt time.Time
 }
 
 // BookmarkUsecase orchestrates bookmark operations.
@@ -36,35 +54,64 @@ func NewBookmarkUsecase(
 }
 
 // Create validates and stores a new bookmark.
-func (u *BookmarkUsecase) Create(ctx context.Context, input CreateBookmarkInput) (domain.Bookmark, error) {
+func (u *BookmarkUsecase) Create(ctx context.Context, input CreateBookmarkInput) (BookmarkOutput, error) {
 	bookmark, err := domain.NewBookmark(u.newID(), input.URL, input.Title, u.now())
 	if err != nil {
-		return domain.Bookmark{}, fmt.Errorf("create bookmark: %w", err)
+		return BookmarkOutput{}, mapDomainError("create bookmark", err)
 	}
 
 	if err := u.repo.Save(ctx, bookmark); err != nil {
-		return domain.Bookmark{}, fmt.Errorf("save bookmark: %w", err)
+		return BookmarkOutput{}, mapDomainError("save bookmark", err)
 	}
 
-	return bookmark, nil
+	return toBookmarkOutput(bookmark), nil
 }
 
 // Get retrieves a bookmark by ID.
-func (u *BookmarkUsecase) Get(ctx context.Context, id string) (domain.Bookmark, error) {
+func (u *BookmarkUsecase) Get(ctx context.Context, id string) (BookmarkOutput, error) {
 	bookmark, err := u.repo.FindByID(ctx, id)
 	if err != nil {
-		return domain.Bookmark{}, fmt.Errorf("get bookmark %q: %w", id, err)
+		return BookmarkOutput{}, mapDomainError(fmt.Sprintf("get bookmark %q", id), err)
 	}
 
-	return bookmark, nil
+	return toBookmarkOutput(bookmark), nil
 }
 
 // List returns all saved bookmarks.
-func (u *BookmarkUsecase) List(ctx context.Context) ([]domain.Bookmark, error) {
+func (u *BookmarkUsecase) List(ctx context.Context) ([]BookmarkOutput, error) {
 	bookmarks, err := u.repo.List(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list bookmarks: %w", err)
+		return nil, mapDomainError("list bookmarks", err)
 	}
 
-	return bookmarks, nil
+	outputs := make([]BookmarkOutput, 0, len(bookmarks))
+	for _, bookmark := range bookmarks {
+		outputs = append(outputs, toBookmarkOutput(bookmark))
+	}
+
+	return outputs, nil
+}
+
+func toBookmarkOutput(bookmark domain.Bookmark) BookmarkOutput {
+	return BookmarkOutput{
+		ID:        bookmark.ID,
+		URL:       bookmark.URL,
+		Title:     bookmark.Title,
+		CreatedAt: bookmark.CreatedAt,
+	}
+}
+
+func mapDomainError(op string, err error) error {
+	switch {
+	case errors.Is(err, domain.ErrInvalidBookmarkID),
+		errors.Is(err, domain.ErrInvalidURL),
+		errors.Is(err, domain.ErrInvalidTitle):
+		return fmt.Errorf("%s: %w: %w", op, ErrInvalidInput, err)
+	case errors.Is(err, domain.ErrBookmarkNotFound):
+		return fmt.Errorf("%s: %w: %w", op, ErrNotFound, err)
+	case errors.Is(err, domain.ErrDuplicateBookmark):
+		return fmt.Errorf("%s: %w: %w", op, ErrConflict, err)
+	default:
+		return fmt.Errorf("%s: %w", op, err)
+	}
 }

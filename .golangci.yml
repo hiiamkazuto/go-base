@@ -74,6 +74,8 @@ linters:
         adapter:
           files: ["**/internal/adapter/**/*.go"]
           deny:
+            - pkg: github.com/hiiamkazuto/go-base/internal/domain
+              desc: "adapter must not depend on domain; go through usecase."
             - pkg: github.com/hiiamkazuto/go-base/internal/infra
               desc: "adapter must not depend on infra."
 

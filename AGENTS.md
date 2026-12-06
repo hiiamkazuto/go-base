@@ -24,14 +24,14 @@ cmd/server/           # Entrypoint (main.go: lifecycle, di.go: manual dependency
 internal/
   domain/             # Entities, value objects, domain errors, repository interfaces
   usecase/            # Application use cases (depends ONLY on domain)
-  adapter/http/       # Transport handlers & DTOs (depends on usecase & domain)
+  adapter/http/       # Transport handlers & DTOs (depends ONLY on usecase)
   infra/memory/       # Repository & external implementations (depends ONLY on domain)
 ```
 
 Dependency rules are mechanically enforced by `depguard` in `.golangci.yml`:
 - `domain` may ONLY import Go standard library and `domain`.
 - `usecase` may ONLY import Go standard library, `domain`, and `usecase`.
-- `adapter` must NOT import `infra`.
+- `adapter` must NOT import `domain` or `infra`.
 - `infra` must NOT import `adapter` or `usecase`.
 
 Never bypass `depguard` or linters with `//nolint` unless strictly justified (and always include a specific linter name and explanation).

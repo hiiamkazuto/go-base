@@ -8,20 +8,26 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/hiiamkazuto/go-base/internal/domain"
 	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
 
 const maxRequestBodyBytes = 1 << 20 // 1 MiB
 
+// BookmarkService defines the usecase operations required by BookmarkHandler.
+type BookmarkService interface {
+	Create(ctx context.Context, input usecase.CreateBookmarkInput) (usecase.BookmarkOutput, error)
+	Get(ctx context.Context, id string) (usecase.BookmarkOutput, error)
+	List(ctx context.Context) ([]usecase.BookmarkOutput, error)
+}
+
 // BookmarkHandler exposes bookmark use cases over HTTP.
 type BookmarkHandler struct {
-	usecase *usecase.BookmarkUsecase
+	service BookmarkService
 }
 
 // NewBookmarkHandler creates a new BookmarkHandler.
-func NewBookmarkHandler(uc *usecase.BookmarkUsecase) *BookmarkHandler {
-	return &BookmarkHandler{usecase: uc}
+func NewBookmarkHandler(service BookmarkService) *BookmarkHandler {
+	return &BookmarkHandler{service: service}
 }
 
 // Register attaches bookmark routes to the given ServeMux.
@@ -52,12 +58,12 @@ func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bm, err := h.usecase.Create(r.Context(), usecase.CreateBookmarkInput{
+	bm, err := h.service.Create(r.Context(), usecase.CreateBookmarkInput{
 		URL:   req.URL,
 		Title: req.Title,
 	})
 	if err != nil {
-		writeDomainError(r.Context(), w, err)
+		writeUsecaseError(r.Context(), w, err)
 		return
 	}
 
@@ -65,9 +71,9 @@ func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *BookmarkHandler) handleList(w http.ResponseWriter, r *http.Request) {
-	bookmarks, err := h.usecase.List(r.Context())
+	bookmarks, err := h.service.List(r.Context())
 	if err != nil {
-		writeDomainError(r.Context(), w, err)
+		writeUsecaseError(r.Context(), w, err)
 		return
 	}
 
@@ -81,16 +87,16 @@ func (h *BookmarkHandler) handleList(w http.ResponseWriter, r *http.Request) {
 
 func (h *BookmarkHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	bm, err := h.usecase.Get(r.Context(), id)
+	bm, err := h.service.Get(r.Context(), id)
 	if err != nil {
-		writeDomainError(r.Context(), w, err)
+		writeUsecaseError(r.Context(), w, err)
 		return
 	}
 
 	writeJSON(r.Context(), w, http.StatusOK, toBookmarkResponse(bm))
 }
 
-func toBookmarkResponse(bm domain.Bookmark) bookmarkResponse {
+func toBookmarkResponse(bm usecase.BookmarkOutput) bookmarkResponse {
 	return bookmarkResponse{
 		ID:        bm.ID,
 		URL:       bm.URL,
@@ -99,15 +105,13 @@ func toBookmarkResponse(bm domain.Bookmark) bookmarkResponse {
 	}
 }
 
-func writeDomainError(ctx context.Context, w http.ResponseWriter, err error) {
+func writeUsecaseError(ctx context.Context, w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, domain.ErrInvalidBookmarkID),
-		errors.Is(err, domain.ErrInvalidURL),
-		errors.Is(err, domain.ErrInvalidTitle):
+	case errors.Is(err, usecase.ErrInvalidInput):
 		writeJSON(ctx, w, http.StatusBadRequest, errorResponse{Error: err.Error()})
-	case errors.Is(err, domain.ErrBookmarkNotFound):
+	case errors.Is(err, usecase.ErrNotFound):
 		writeJSON(ctx, w, http.StatusNotFound, errorResponse{Error: err.Error()})
-	case errors.Is(err, domain.ErrDuplicateBookmark):
+	case errors.Is(err, usecase.ErrConflict):
 		writeJSON(ctx, w, http.StatusConflict, errorResponse{Error: err.Error()})
 	default:
 		slog.ErrorContext(ctx, "unexpected internal error", "error", err)
