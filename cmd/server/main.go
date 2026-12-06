@@ -3,8 +3,6 @@ package main
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -12,10 +10,6 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-
-	httpadapter "github.com/hiiamkazuto/go-base/internal/adapter/http"
-	"github.com/hiiamkazuto/go-base/internal/infra/memory"
-	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
 
 func main() {
@@ -33,13 +27,9 @@ func run(logger *slog.Logger) error {
 		addr = ":8080"
 	}
 
-	repo := memory.NewBookmarkRepository()
-	uc := usecase.NewBookmarkUsecase(repo, generateID, time.Now)
-	handler := httpadapter.NewBookmarkHandler(uc)
-
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           handler.Routes(),
+		Handler:           buildHandler(),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -64,12 +54,4 @@ func run(logger *slog.Logger) error {
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
 	}
-}
-
-func generateID() string {
-	var b [8]byte
-	if _, err := rand.Read(b[:]); err != nil {
-		return time.Now().UTC().Format("20060102150405.000000000")
-	}
-	return hex.EncodeToString(b[:])
 }

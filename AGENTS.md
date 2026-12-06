@@ -20,7 +20,7 @@ Individual tasks:
 ## Architecture (Clean Architecture)
 
 ```text
-cmd/server/           # Entrypoint and dependency wiring only
+cmd/server/           # Entrypoint (main.go: lifecycle, di.go: manual dependency wiring)
 internal/
   domain/             # Entities, value objects, domain errors, repository interfaces
   usecase/            # Application use cases (depends ONLY on domain)
