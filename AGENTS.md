@@ -29,8 +29,8 @@ internal/
 ```
 
 Dependency rules are mechanically enforced by `depguard` in `.golangci.yml`:
-- `domain` must NOT import `usecase`, `adapter`, `infra`, `net/http`, or `database/sql`.
-- `usecase` must NOT import `adapter`, `infra`, `net/http`, or `database/sql`.
+- `domain` may ONLY import Go standard library and `domain`.
+- `usecase` may ONLY import Go standard library, `domain`, and `usecase`.
 - `adapter` must NOT import `infra`.
 - `infra` must NOT import `adapter` or `usecase`.
 
