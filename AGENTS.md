@@ -38,7 +38,8 @@ Never bypass `depguard` or linters with `//nolint` unless strictly justified (an
 
 ## Tooling Policy
 
-- **Runtimes, linters, and external binaries** (`go`, `hk`, `pkl`, `golangci-lint`, `govulncheck`, `actionlint`, `gitleaks`): manage in `mise.toml`. Do NOT add `golangci-lint` to `go.mod`.
+- **Go version (SSOT)**: pin the exact version in `go.mod` only (`mise.toml` and `Dockerfile` track the minor version with `GOTOOLCHAIN=auto`).
+- **Linters and external binaries** (`hk`, `pkl`, `golangci-lint`, `govulncheck`, `actionlint`, `gitleaks`): manage in `mise.toml`. Do NOT add `golangci-lint` to `go.mod`.
 - **Go code generators** (`mockgen`, `sqlc`, `stringer`, etc.): when needed, manage via Go's `tool` directive (`go get -tool <pkg>`) and invoke via `go tool <name>`.
 
 ## Coding & Testing Conventions
