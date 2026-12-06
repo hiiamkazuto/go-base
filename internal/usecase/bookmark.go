@@ -1,4 +1,3 @@
-// Package usecase implements application use cases on top of domain entities.
 package usecase
 
 import (
@@ -9,13 +8,11 @@ import (
 	"github.com/hiiamkazuto/go-base/internal/domain"
 )
 
-// CreateBookmarkInput holds parameters for creating a bookmark.
 type CreateBookmarkInput struct {
 	URL   string
 	Title string
 }
 
-// BookmarkOutput is the boundary DTO returned to outer layers.
 type BookmarkOutput struct {
 	ID        string
 	URL       string
@@ -23,14 +20,12 @@ type BookmarkOutput struct {
 	CreatedAt time.Time
 }
 
-// BookmarkUsecase orchestrates bookmark operations.
 type BookmarkUsecase struct {
 	repo  domain.BookmarkRepository
 	newID func() string
 	now   func() time.Time
 }
 
-// NewBookmarkUsecase constructs a BookmarkUsecase with its dependencies.
 func NewBookmarkUsecase(
 	repo domain.BookmarkRepository,
 	newID func() string,
@@ -43,7 +38,6 @@ func NewBookmarkUsecase(
 	}
 }
 
-// Create validates and stores a new bookmark.
 func (u *BookmarkUsecase) Create(ctx context.Context, input CreateBookmarkInput) (BookmarkOutput, error) {
 	bookmark, err := domain.NewBookmark(u.newID(), input.URL, input.Title, u.now())
 	if err != nil {
@@ -57,7 +51,6 @@ func (u *BookmarkUsecase) Create(ctx context.Context, input CreateBookmarkInput)
 	return toBookmarkOutput(bookmark), nil
 }
 
-// Get retrieves a bookmark by ID.
 func (u *BookmarkUsecase) Get(ctx context.Context, id string) (BookmarkOutput, error) {
 	bookmark, err := u.repo.FindByID(ctx, id)
 	if err != nil {
@@ -67,7 +60,6 @@ func (u *BookmarkUsecase) Get(ctx context.Context, id string) (BookmarkOutput, e
 	return toBookmarkOutput(bookmark), nil
 }
 
-// List returns all saved bookmarks.
 func (u *BookmarkUsecase) List(ctx context.Context) ([]BookmarkOutput, error) {
 	bookmarks, err := u.repo.List(ctx)
 	if err != nil {

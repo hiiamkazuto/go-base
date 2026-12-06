@@ -8,24 +8,20 @@ import (
 	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
 
-// BookmarkService defines the usecase operations required by BookmarkHandler.
 type BookmarkService interface {
 	Create(ctx context.Context, input usecase.CreateBookmarkInput) (usecase.BookmarkOutput, error)
 	Get(ctx context.Context, id string) (usecase.BookmarkOutput, error)
 	List(ctx context.Context) ([]usecase.BookmarkOutput, error)
 }
 
-// BookmarkHandler exposes bookmark use cases over HTTP.
 type BookmarkHandler struct {
 	service BookmarkService
 }
 
-// NewBookmarkHandler creates a new BookmarkHandler.
 func NewBookmarkHandler(service BookmarkService) *BookmarkHandler {
 	return &BookmarkHandler{service: service}
 }
 
-// Register attaches bookmark routes to the given ServeMux.
 func (h *BookmarkHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /bookmarks", h.handleCreate)
 	mux.HandleFunc("GET /bookmarks", h.handleList)

@@ -1,4 +1,3 @@
-// Package httpadapter provides HTTP transport adapters for application use cases.
 package httpadapter
 
 import (
@@ -7,12 +6,10 @@ import (
 	"net/http"
 )
 
-// RouteRegistrar registers a group of HTTP routes onto a ServeMux.
 type RouteRegistrar interface {
 	Register(mux *http.ServeMux)
 }
 
-// NewRouter builds the root HTTP handler with system and resource routes registered.
 func NewRouter(registrars ...RouteRegistrar) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", handleHealth)
