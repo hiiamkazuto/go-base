@@ -1,9 +1,8 @@
-// Package domain defines core business entities, errors, and repository interfaces.
 package domain
 
 import (
 	"context"
-	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -11,15 +10,15 @@ import (
 
 var (
 	// ErrInvalidBookmarkID is returned when a bookmark ID is empty.
-	ErrInvalidBookmarkID = errors.New("bookmark id must not be empty")
+	ErrInvalidBookmarkID = fmt.Errorf("%w: bookmark id must not be empty", ErrInvalid)
 	// ErrInvalidURL is returned when a bookmark URL is missing or not HTTP(S).
-	ErrInvalidURL = errors.New("bookmark url must be a valid http or https URL")
+	ErrInvalidURL = fmt.Errorf("%w: bookmark url must be a valid http or https URL", ErrInvalid)
 	// ErrInvalidTitle is returned when a bookmark title is empty.
-	ErrInvalidTitle = errors.New("bookmark title must not be empty")
+	ErrInvalidTitle = fmt.Errorf("%w: bookmark title must not be empty", ErrInvalid)
 	// ErrBookmarkNotFound is returned when a bookmark cannot be found.
-	ErrBookmarkNotFound = errors.New("bookmark not found")
+	ErrBookmarkNotFound = fmt.Errorf("%w: bookmark not found", ErrNotFound)
 	// ErrDuplicateBookmark is returned when a bookmark with the same ID already exists.
-	ErrDuplicateBookmark = errors.New("bookmark already exists")
+	ErrDuplicateBookmark = fmt.Errorf("%w: bookmark already exists", ErrConflict)
 )
 
 // Bookmark represents a saved web link.

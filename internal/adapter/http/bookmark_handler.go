@@ -2,14 +2,11 @@ package httpadapter
 
 import (
 	"context"
-	"encoding/json"
 	"net/http"
 	"time"
 
 	"github.com/hiiamkazuto/go-base/internal/usecase"
 )
-
-const maxRequestBodyBytes = 1 << 20 // 1 MiB
 
 // BookmarkService defines the usecase operations required by BookmarkHandler.
 type BookmarkService interface {
@@ -48,10 +45,8 @@ type bookmarkResponse struct {
 }
 
 func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBodyBytes)
-
-	var req createBookmarkRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	req, err := decodeJSON[createBookmarkRequest](w, r)
+	if err != nil {
 		writeJSON(r.Context(), w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
 		return
 	}

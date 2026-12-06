@@ -3,7 +3,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -89,20 +88,5 @@ func toBookmarkOutput(bookmark domain.Bookmark) BookmarkOutput {
 		URL:       bookmark.URL,
 		Title:     bookmark.Title,
 		CreatedAt: bookmark.CreatedAt,
-	}
-}
-
-func mapDomainError(op string, err error) error {
-	switch {
-	case errors.Is(err, domain.ErrInvalidBookmarkID),
-		errors.Is(err, domain.ErrInvalidURL),
-		errors.Is(err, domain.ErrInvalidTitle):
-		return fmt.Errorf("%s: %w: %w", op, ErrInvalidInput, err)
-	case errors.Is(err, domain.ErrBookmarkNotFound):
-		return fmt.Errorf("%s: %w: %w", op, ErrNotFound, err)
-	case errors.Is(err, domain.ErrDuplicateBookmark):
-		return fmt.Errorf("%s: %w: %w", op, ErrConflict, err)
-	default:
-		return fmt.Errorf("%s: %w", op, err)
 	}
 }

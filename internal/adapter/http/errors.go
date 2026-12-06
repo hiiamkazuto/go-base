@@ -13,6 +13,8 @@ type errorResponse struct {
 	Error string `json:"error"`
 }
 
+// writeUsecaseError maps usecase boundary errors to HTTP responses using generic messages
+// to avoid leaking internal error details to clients.
 func writeUsecaseError(ctx context.Context, w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, usecase.ErrInvalidInput):
