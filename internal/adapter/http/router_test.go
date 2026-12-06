@@ -30,6 +30,14 @@ func TestNewRouter_Healthz(t *testing.T) {
 	}
 }
 
+type panicRegistrar struct{}
+
+func (panicRegistrar) Register(mux *http.ServeMux) {
+	mux.HandleFunc("GET /panic", func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	})
+}
+
 func TestNewRouter_RegistersRoutes(t *testing.T) {
 	t.Parallel()
 
@@ -41,5 +49,19 @@ func TestNewRouter_RegistersRoutes(t *testing.T) {
 
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("GET /ping status = %d, want %d", rec.Code, http.StatusNoContent)
+	}
+}
+
+func TestNewRouter_RecoversPanic(t *testing.T) {
+	t.Parallel()
+
+	router := httpadapter.NewRouter(panicRegistrar{})
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/panic", nil)
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("GET /panic status = %d, want %d", rec.Code, http.StatusInternalServerError)
 	}
 }

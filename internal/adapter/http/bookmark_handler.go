@@ -47,7 +47,7 @@ type bookmarkResponse struct {
 func (h *BookmarkHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	req, err := decodeJSON[createBookmarkRequest](w, r)
 	if err != nil {
-		writeJSON(r.Context(), w, http.StatusBadRequest, errorResponse{Error: "invalid request body"})
+		writeDecodeError(r.Context(), w, err)
 		return
 	}
 

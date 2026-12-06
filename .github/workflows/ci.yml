@@ -63,3 +63,14 @@ jobs:
           cache: true
       - name: Build packages
         run: mise run build
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build Docker image
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: docker build .

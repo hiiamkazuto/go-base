@@ -1,6 +1,7 @@
 package memory_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -95,5 +96,28 @@ func TestBookmarkRepository_Concurrent(t *testing.T) {
 	}
 	if len(list) != count {
 		t.Fatalf("len(List()) = %d, want %d", len(list), count)
+	}
+}
+
+func TestBookmarkRepository_CanceledContext(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	repo := memory.NewBookmarkRepository()
+	bm, err := domain.NewBookmark("bm-1", "https://example.com", "Example", time.Now())
+	if err != nil {
+		t.Fatalf("NewBookmark() error = %v", err)
+	}
+
+	if err := repo.Save(ctx, bm); !errors.Is(err, context.Canceled) {
+		t.Errorf("Save() error = %v, want %v", err, context.Canceled)
+	}
+	if _, err := repo.FindByID(ctx, "bm-1"); !errors.Is(err, context.Canceled) {
+		t.Errorf("FindByID() error = %v, want %v", err, context.Canceled)
+	}
+	if _, err := repo.List(ctx); !errors.Is(err, context.Canceled) {
+		t.Errorf("List() error = %v, want %v", err, context.Canceled)
 	}
 }

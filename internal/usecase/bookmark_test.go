@@ -170,4 +170,21 @@ func TestBookmarkUsecase_Errors(t *testing.T) {
 			t.Fatalf("Create() error = %v, want %v", err, repoErr)
 		}
 	})
+
+	t.Run("repository list failure", func(t *testing.T) {
+		t.Parallel()
+
+		repo := newStubBookmarkRepo()
+		repo.listErr = repoErr
+		uc := usecase.NewBookmarkUsecase(
+			repo,
+			func() string { return "bm-001" },
+			func() time.Time { return fixedNow },
+		)
+
+		_, err := uc.List(t.Context())
+		if !errors.Is(err, repoErr) {
+			t.Fatalf("List() error = %v, want %v", err, repoErr)
+		}
+	})
 }

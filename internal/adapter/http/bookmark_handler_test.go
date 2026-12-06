@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +16,9 @@ import (
 )
 
 type stubBookmarkService struct {
-	items map[string]usecase.BookmarkOutput
+	items     map[string]usecase.BookmarkOutput
+	createErr error
+	listErr   error
 }
 
 func newStubBookmarkService() *stubBookmarkService {
@@ -23,6 +26,9 @@ func newStubBookmarkService() *stubBookmarkService {
 }
 
 func (s *stubBookmarkService) Create(_ context.Context, input usecase.CreateBookmarkInput) (usecase.BookmarkOutput, error) {
+	if s.createErr != nil {
+		return usecase.BookmarkOutput{}, s.createErr
+	}
 	if !strings.HasPrefix(input.URL, "http://") && !strings.HasPrefix(input.URL, "https://") {
 		return usecase.BookmarkOutput{}, usecase.ErrInvalidInput
 	}
@@ -48,6 +54,9 @@ func (s *stubBookmarkService) Get(_ context.Context, id string) (usecase.Bookmar
 }
 
 func (s *stubBookmarkService) List(_ context.Context) ([]usecase.BookmarkOutput, error) {
+	if s.listErr != nil {
+		return nil, s.listErr
+	}
 	result := make([]usecase.BookmarkOutput, 0, len(s.items))
 	for _, bm := range s.items {
 		result = append(result, bm)
@@ -143,6 +152,88 @@ func TestBookmarkHandler(t *testing.T) {
 
 		if rec.Code != http.StatusNotFound {
 			t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
+		}
+	})
+
+	t.Run("create trailing json", func(t *testing.T) {
+		t.Parallel()
+
+		routes := newTestBookmarkMux(t)
+		body := `{"url":"https://go.dev","title":"Go"}{"extra":1}`
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body))
+		rec := httptest.NewRecorder()
+		routes.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+		}
+	})
+
+	t.Run("create body too large", func(t *testing.T) {
+		t.Parallel()
+
+		routes := newTestBookmarkMux(t)
+		body := `{"url":"https://go.dev","title":"` + strings.Repeat("a", 1<<20) + `"}`
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body))
+		rec := httptest.NewRecorder()
+		routes.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusRequestEntityTooLarge)
+		}
+	})
+
+	t.Run("create conflict", func(t *testing.T) {
+		t.Parallel()
+
+		routes := newTestBookmarkMux(t)
+		body := `{"url":"https://go.dev","title":"Go"}`
+
+		firstRec := httptest.NewRecorder()
+		routes.ServeHTTP(firstRec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body)))
+		if firstRec.Code != http.StatusCreated {
+			t.Fatalf("first status = %d, want %d", firstRec.Code, http.StatusCreated)
+		}
+
+		secondRec := httptest.NewRecorder()
+		routes.ServeHTTP(secondRec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body)))
+		if secondRec.Code != http.StatusConflict {
+			t.Fatalf("second status = %d, want %d", secondRec.Code, http.StatusConflict)
+		}
+	})
+
+	t.Run("create internal error", func(t *testing.T) {
+		t.Parallel()
+
+		svc := newStubBookmarkService()
+		svc.createErr = errors.New("unexpected failure")
+		mux := http.NewServeMux()
+		httpadapter.NewBookmarkHandler(svc).Register(mux)
+
+		body := `{"url":"https://go.dev","title":"Go"}`
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/bookmarks", bytes.NewBufferString(body))
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusInternalServerError {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+		}
+	})
+
+	t.Run("list internal error", func(t *testing.T) {
+		t.Parallel()
+
+		svc := newStubBookmarkService()
+		svc.listErr = errors.New("storage failure")
+		mux := http.NewServeMux()
+		httpadapter.NewBookmarkHandler(svc).Register(mux)
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/bookmarks", nil)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+
+		if rec.Code != http.StatusInternalServerError {
+			t.Fatalf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
 		}
 	})
 }
